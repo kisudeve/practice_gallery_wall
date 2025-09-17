@@ -1,7 +1,10 @@
-import { RotateCcw, Trash2 } from "lucide-react";
+import { Moon, RotateCcw, Sun, Trash2 } from "lucide-react";
 import { ImageWithFallback } from "./components/ImageWithFallback";
+import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 export default function App() {
+  const [deletedImages, setDeletedImages] = useState<Set<number>>(new Set());
   const galleryImages = [
     {
       src: "https://images.unsplash.com/photo-1604223190546-a43e4c7f29d7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb3VudGFpbiUyMGxhbmRzY2FwZXxlbnwxfHx8fDE3NTcyNTk1OTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
@@ -44,17 +47,46 @@ export default function App() {
       alt: "Colorful wildflowers in a vast meadow landscape",
     },
   ];
+  // 이미지 삭제 핸들러
+  const handleDeleteImage = (index: number) => {
+    setDeletedImages((prev) => new Set([...prev, index]));
+  };
+  // 이미지 전체 복구 핸들러
+  const handleRestoreAll = () => {
+    setDeletedImages(new Set());
+  };
+  const handleRestoreImage = (index: number) => {
+    setDeletedImages((prev) => {
+      const newSet = new Set(prev);
+      newSet.delete(index);
+      return newSet;
+    });
+  };
+  const hasDeletedImages = deletedImages.size > 0;
   return (
     <main className="min-h-screen bg-background">
       <header className="text-center py-8 sm:py-12 px-4 sm:px-6">
         {/* 복구 버튼 영역 추가 */}
         <div className="flex justify-between items-start max-w-7xl mx-auto mb-8">
           <div className="flex gap-3">
-            <button className="flex items-center gap-2 px-3 py-2 border border-border rounded-md bg-background hover:bg-accent transition-colors duration-200">
-              <RotateCcw className="w-4 h-4" />
-              Restore All 0
-            </button>
+            {hasDeletedImages && (
+              <button
+                className="flex items-center gap-2 px-3 py-2 border border-border rounded-md bg-background hover:bg-accent transition-colors duration-200"
+                onClick={handleRestoreAll}
+              >
+                <RotateCcw className="w-4 h-4" />
+                Restore All {deletedImages.size}
+              </button>
+            )}
           </div>
+          {/* 다크 모드 기능 버튼 추가 */}
+          {/* 라이트 -> 다크: Moon, Dark */}
+          {/* 다크 -> 라이트: Sun, Light */}
+          <button className="flex items-center gap-2 px-3 py-2 border border-border rounded-md bg-background hover:bg-accent transition-colors duration-200">
+            <Moon className="w-4 h-4" />
+            {/* <Sun className="w-4 h-4" /> */}
+            Dark
+          </button>
         </div>
         <h1 className="mb-3 sm:mb-4 text-xl sm:text-2xl">Gallery Wall</h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base px-2">
@@ -72,55 +104,68 @@ export default function App() {
         >
           {/* 이미지 1장 렌더링 */}
           {/* 삭제가 되었을 때는 figure 태그에 classname에 `opacity-40 grayscale border-dashed border-muted-foreground/30` 클래스를 추가하세요 */}
-          {galleryImages.map((image, index) => (
-            <figure
-              key={index}
-              className={`
+          {galleryImages.map((image, index) => {
+            const isDeleted = deletedImages.has(index);
+            return (
+              <figure
+                key={index}
+                className={twMerge(
+                  `
                   group bg-background rounded-lg overflow-hidden shadow-sm transition-all duration-300 relative                 
                   col-span-1 row-span-1 sm:col-span-1 sm:row-span-1 md:col-span-1 md:row-span-2
-                `}
-              style={{
-                borderWidth: "0.5px",
-              }}
-            >
-              <section className="relative overflow-hidden h-full">
-                <ImageWithFallback
-                  src={image.src}
-                  alt={image.alt}
-                  className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110`}
-                />
-                <section className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></section>
-                {/* Delete button */}
-                <button className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-destructive text-destructive-foreground rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 hover:bg-destructive/90">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-                {/* 삭제가 안되었을 때 캡션 */}
-                {index % 2 === 0 && (
-                  <figcaption
-                    className={`
+                `,
+                  isDeleted &&
+                    "opacity-40 grayscale border-dashed border-muted-foreground/30"
+                )}
+                style={{
+                  borderWidth: "0.5px",
+                }}
+              >
+                <section className="relative overflow-hidden h-full">
+                  <ImageWithFallback
+                    src={image.src}
+                    alt={image.alt}
+                    className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110`}
+                  />
+                  <section className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></section>
+                  {/* Delete button */}
+                  <button
+                    className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-destructive text-destructive-foreground rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 hover:bg-destructive/90"
+                    onClick={() => handleDeleteImage(index)}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  {/* 삭제가 안되었을 때 캡션 */}
+                  {!isDeleted && (
+                    <figcaption
+                      className={`
                         absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent 
                         text-white transform translate-y-full group-hover:translate-y-0 
                         transition-transform duration-300 p-3 sm:p-3 md:p-4
                       `}
-                  >
-                    <h3 className="mb-1">{image.caption}</h3>
-                    <p className="text-white/80 text-sm leading-relaxed">
-                      {image.alt}
-                    </p>
-                  </figcaption>
-                )}
-                {/* 삭제가 되었을 때 캡션 */}
-                {index % 2 === 1 && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-background border border-border rounded-md hover:bg-accent transition-colors duration-200 shadow-lg">
-                      <RotateCcw className="w-4 h-4" />
-                      Restore
-                    </button>
-                  </div>
-                )}
-              </section>
-            </figure>
-          ))}
+                    >
+                      <h3 className="mb-1">{image.caption}</h3>
+                      <p className="text-white/80 text-sm leading-relaxed">
+                        {image.alt}
+                      </p>
+                    </figcaption>
+                  )}
+                  {/* 삭제가 되었을 때 캡션 */}
+                  {isDeleted && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <button
+                        className="flex items-center gap-2 px-4 py-2 bg-background border border-border rounded-md hover:bg-accent transition-colors duration-200 shadow-lg"
+                        onClick={() => handleRestoreImage(index)}
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Restore
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </figure>
+            );
+          })}
         </article>
       </section>
 
@@ -132,7 +177,8 @@ export default function App() {
           <span className="hidden sm:inline"> • </span>
           <span className="block sm:inline">Gallery Wall Experience</span>
           <span className="block mt-2 text-xs sm:text-sm">
-            0 images hidden • 0 displayed
+            {deletedImages.size} images hidden •{" "}
+            {galleryImages.length - deletedImages.size} displayed
           </span>
         </p>
       </footer>
