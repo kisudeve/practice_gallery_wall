@@ -1,10 +1,23 @@
 import { Moon, RotateCcw, Sun, Trash2 } from "lucide-react";
 import { ImageWithFallback } from "./components/ImageWithFallback";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export default function App() {
   const [deletedImages, setDeletedImages] = useState<Set<number>>(new Set());
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [isDarkMode]);
+
+  const toggleDarkMode = () => {
+    setIsDarkMode((prev) => !prev);
+  };
   const galleryImages = [
     {
       src: "https://images.unsplash.com/photo-1604223190546-a43e4c7f29d7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb3VudGFpbiUyMGxhbmRzY2FwZXxlbnwxfHx8fDE3NTcyNTk1OTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
@@ -82,10 +95,13 @@ export default function App() {
           {/* 다크 모드 기능 버튼 추가 */}
           {/* 라이트 -> 다크: Moon, Dark */}
           {/* 다크 -> 라이트: Sun, Light */}
-          <button className="flex items-center gap-2 px-3 py-2 border border-border rounded-md bg-background hover:bg-accent transition-colors duration-200">
-            <Moon className="w-4 h-4" />
-            {/* <Sun className="w-4 h-4" /> */}
-            Dark
+          <button
+            className="flex items-center gap-2 px-3 py-2 border border-border rounded-md bg-background hover:bg-accent transition-colors duration-200"
+            onClick={toggleDarkMode}
+          >
+            {!isDarkMode && <Moon className="w-4 h-4" />}
+            {isDarkMode && <Sun className="w-4 h-4" />}
+            {isDarkMode ? "Light" : "Dark"}
           </button>
         </div>
         <h1 className="mb-3 sm:mb-4 text-xl sm:text-2xl">Gallery Wall</h1>
